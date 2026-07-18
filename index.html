@@ -1,0 +1,90 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional Voice Toolkit</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body class="bg-slate-900 min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl bg-slate-800 p-8 rounded-3xl shadow-2xl border border-slate-700">
+        <h1 class="text-3xl font-extrabold text-white mb-2">VoicePro Suite</h1>
+        <p class="text-slate-400 mb-8">Professional text-to-speech, recording, and PDF export.</p>
+        
+        <textarea id="textInput" rows="6" class="w-full p-4 bg-slate-900 text-slate-100 border border-slate-700 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none mb-6" placeholder="Paste your text here..."></textarea>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <select id="voiceSelect" class="p-3 rounded-xl bg-slate-700 text-white border-none"></select>
+            <div class="flex items-center gap-4 text-white">
+                <label class="text-sm">Rate</label>
+                <input type="range" id="rateInput" min="0.5" max="2" step="0.1" value="1" class="w-full accent-indigo-500">
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+            <button onclick="speak()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-xl font-bold transition">Speak</button>
+            <button onclick="startRecording()" id="recBtn" class="bg-rose-600 hover:bg-rose-700 text-white px-6 py-3 rounded-xl font-bold transition">Record Audio</button>
+            <button onclick="downloadPDF()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-xl font-bold transition">PDF</button>
+            <button onclick="stopAll()" class="bg-slate-700 hover:bg-slate-600 text-white px-6 py-3 rounded-xl font-bold transition">Stop</button>
+        </div>
+    </div>
+
+    <script>
+        const synth = window.speechSynthesis;
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const dest = audioCtx.createMediaStreamDestination();
+        let recorder;
+        let chunks = [];
+
+        function populateVoices() {
+            const voiceSelect = document.getElementById('voiceSelect');
+            const voices = synth.getVoices();
+            voiceSelect.innerHTML = voices.map((v, i) => `<option value="${i}">${v.name}</option>`).join('');
+        }
+
+        window.speechSynthesis.onvoiceschanged = populateVoices;
+        populateVoices();
+
+        function speak() {
+            synth.cancel();
+            const utter = new SpeechSynthesisUtterance(document.getElementById('textInput').value);
+            utter.voice = synth.getVoices()[document.getElementById('voiceSelect').value];
+            utter.rate = document.getElementById('rateInput').value;
+            synth.speak(utter);
+        }
+
+        function startRecording() {
+            chunks = [];
+            recorder = new MediaRecorder(dest.stream);
+            recorder.ondataavailable = e => chunks.push(e.data);
+            recorder.onstop = () => {
+                const blob = new Blob(chunks, { type: 'audio/webm' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'speech.webm';
+                a.click();
+            };
+            recorder.start();
+            speak();
+            setTimeout(() => recorder.stop(), 5000); // Record for 5 seconds
+        }
+
+        function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.text(document.getElementById('textInput').value, 10, 10);
+            doc.save("doc.pdf");
+        }
+
+        function stopAll() {
+            synth.cancel();
+            if (recorder && recorder.state === 'recording') recorder.stop();
+        }
+    </script>
+</body>
+</html>
+
+```
